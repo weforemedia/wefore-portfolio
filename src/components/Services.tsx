@@ -34,7 +34,10 @@ export default function Services({ needs, toggle, paused }: Pick & { paused: boo
   useEffect(() => {
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setAt(+(e.target as HTMLElement).dataset.i!); }), { rootMargin: "-48% 0px -48% 0px" });
     list.current!.querySelectorAll("li").forEach((l) => io.observe(l));
-    return () => io.disconnect();
+    // Moving scenes rest while they are off the screen
+    const rest = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("away", !e.isIntersecting)), { rootMargin: "80px" });
+    list.current!.parentElement!.querySelectorAll(".scene").forEach((l) => rest.observe(l));
+    return () => { io.disconnect(); rest.disconnect(); };
   }, []);
 
   return (
@@ -42,7 +45,7 @@ export default function Services({ needs, toggle, paused }: Pick & { paused: boo
       <h2 id="services-title" className="words" data-stick=""><Say a="Good work deserves good footage." b="And posters. And a decent caption." /></h2>
       <div className="show">
         <div className="set" aria-hidden="true">
-          {services.map((s, i) => <div key={s.name} className={`scene look${i} ${i === at ? "on" : ""}`}>{scene(i, paused || i !== at)}</div>)}
+          {services.map((s, i) => <div key={s.name} className={`scene look${i}`} data-on={i === at || undefined}>{scene(i, paused || i !== at)}</div>)}
         </div>
         <ul className="cards" ref={list}>
           {services.map((s, i) => (

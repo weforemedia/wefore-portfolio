@@ -207,9 +207,6 @@ export const Footer = () => (
         <a href={YOUTUBE_URL} target="_blank" rel="noopener">YouTube</a>
       </nav>
     </div>
-    <p className="credits wrap">
-      Photos, cut and edited: Curtain, <a href="https://www.flickr.com/photos/98075809@N00/8047992888" target="_blank" rel="noopener">“White Curtains” by Christian Lau</a>, <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Projector, <a href="https://www.flickr.com/photos/157868943@N06/51878086073" target="_blank" rel="noopener">“BAUER T 48” by Open Reel</a>, public domain.
-    </p>
   </footer>
 );
 

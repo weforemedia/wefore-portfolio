@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react";
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 // A silent clip that loads and plays only while it is on screen. Before that, and with reduced motion, it is a picture.
-export default function Clip({ src, poster, alt = "", w = 480, h = 853, paused = false, hover = false }: { src: string; poster: string; alt?: string; w?: number; h?: number; paused?: boolean; hover?: boolean }) {
+export default function Clip({ src, poster, alt = "", w = 480, h = 853, paused = false, hover = false, extra = false }: { src: string; poster: string; alt?: string; w?: number; h?: number; paused?: boolean; hover?: boolean; extra?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
   const [covered, setCovered] = useState(false);
 
   useEffect(() => {
-    if (still()) return;
+    if (still() || (extra && matchMedia("(hover: none)").matches)) return; // on a phone only the main clip of a scene plays
     const el = box.current!;
     // In the work list a mouse starts the clip; on a touch screen the tiles in the middle of the screen play.
     if (hover && matchMedia("(hover: hover)").matches) {
@@ -26,7 +26,7 @@ export default function Clip({ src, poster, alt = "", w = 480, h = 853, paused =
     const cover = new IntersectionObserver(([e]) => setCovered(e.intersectionRatio > 0.9), { threshold: [0, 0.91] });
     if (next) cover.observe(next);
     return () => { io.disconnect(); cover.disconnect(); };
-  }, [hover]);
+  }, [hover, extra]);
 
   return (
     <span className="clip" ref={box}>

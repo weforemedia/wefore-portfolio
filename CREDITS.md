@@ -1,7 +1,7 @@
 # Credits and licences
 
-- **Projector photo:** "BAUER T 48" by Open Reel, public domain mark, https://www.flickr.com/photos/157868943@N06/51878086073 . Cut out, toned, reels rebuilt so they can turn. Credited in the footer.
-- **Curtain photo:** "White Curtains" by Christian Lau, CC BY 2.0, https://www.flickr.com/photos/98075809@N00/8047992888 . Cropped, made grey, mirrored. Credited in the footer.
+- **Projector photo:** "BAUER T 48" by Open Reel, public domain mark, https://www.flickr.com/photos/157868943@N06/51878086073 . Cut out, toned, reels rebuilt so they can turn.
+- **Curtain:** made in code. No photo.
 - **Font, SIL OFL 1.1 (Google Fonts):** Inter Tight.
 - **Code packages, MIT:** Three.js, Preact, preact-render-to-string, React types, Vite, TypeScript (Apache 2.0).
 - **WeFore's own work:** all reels, stories, posters, the short clips and the Robominds robot cut-out. Client logos belong to the clients.

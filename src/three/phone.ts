@@ -82,7 +82,7 @@ export async function makePhone(rest: () => Promise<void>) {
   const dark = new T.MeshStandardMaterial({ color: 0x8d877d, metalness: 0.7, roughness: 0.5 });
 
   const bevel = 2.3 * K;
-  const frame = new T.Mesh(new T.ExtrudeGeometry(round(W - bevel * 2, H - bevel * 2, R - bevel), { depth: D - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 14 }), metal);
+  const frame = new T.Mesh(new T.ExtrudeGeometry(round(W - bevel * 2, H - bevel * 2, R - bevel), { depth: D - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 6, curveSegments: 12 }), metal);
   frame.position.z = -D / 2 + bevel;
   group.add(frame);
 
@@ -120,7 +120,7 @@ export async function makePhone(rest: () => Promise<void>) {
   /* ---------- the back: matt glass, three cameras, our name. Built later, before it is first seen ---------- */
   async function makeBack(env: T.Texture, ready: (g: T.Group) => Promise<unknown>) {
     const back = new T.Group(); back.rotation.y = Math.PI; back.position.z = -D / 2 - 0.002; 
-    const matt = new T.MeshPhysicalMaterial({ color: 0xa79f93, metalness: 0.55, roughness: 0.42, bumpMap: metalMap, bumpScale: 0.12, clearcoat: 0.25, clearcoatRoughness: 0.45 });
+    const matt = new T.MeshPhysicalMaterial({ color: 0x9d958a, metalness: 0.3, roughness: 0.55, bumpMap: metalMap, bumpScale: 0.12, clearcoat: 0.25, clearcoatRoughness: 0.45 });
     back.add(new T.Mesh(new T.ShapeGeometry(round(W - 2 * K, H - 2 * K, R - 1 * K), 16), matt));
     const plate = new T.Mesh(new T.ExtrudeGeometry(round(34.5 * K, 34.500 * K, 8.5 * K), { depth: 0.9 * K, bevelEnabled: true, bevelThickness: 0.7 * K, bevelSize: 0.7 * K, bevelSegments: 5, curveSegments: 14 }), new T.MeshPhysicalMaterial({ color: 0x938c81, metalness: 0.4, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.12 }));
     const cam = new T.Group(); cam.position.set(-W / 2 + 21.6 * K, H / 2 - 21.6 * K, 0); cam.add(plate); back.add(cam);
@@ -154,7 +154,7 @@ export async function makePhone(rest: () => Promise<void>) {
     return { v, film, still, text: sheet(VH), n: -1 };
   };
   type Slot = ReturnType<typeof slot>;
-  let a = slot(), b = slot(), at = 0, t0 = 0, moving = false, auto = true, onChange: (n: number) => void = () => {};
+  let a = slot(), b = slot(), at = 0, t0 = 0, moving = false, auto = true, onChange: (n: number) => void = () => {}, onMove = () => {}, clips = false, hold = true, part = 0;
   const u = screenMat.uniforms;
   function words(s: Slot) {
     const { x: ctx, t } = s.text, c = channels[s.n]; ctx.clearRect(0, 0, CW, VH);
@@ -177,8 +177,8 @@ export async function makePhone(rest: () => Promise<void>) {
     const l = ctx.createRadialGradient(CW / 2 + 52, 42, 1, CW / 2 + 54, 44, 11); l.addColorStop(0, "#3b4a7a"); l.addColorStop(0.5, "#121829"); l.addColorStop(1, "#000"); ctx.fillStyle = l; ctx.beginPath(); ctx.arc(CW / 2 + 54, 44, 11, 0, 7); ctx.fill();
     top.t.needsUpdate = true;
   }
-  const load = (s: Slot, n: number) => { if (s.n === n) return; s.n = n; (s.still.image as HTMLImageElement).src = channels[n].still; s.v.src = channels[n].src; s.v.load(); words(s); };
-  const picture = (s: Slot) => (s.v.readyState >= 2 && s.v.videoWidth ? s.film : s.still);
+  const load = (s: Slot, n: number) => { if (s.n === n) return; s.n = n; (s.still.image as HTMLImageElement).src = channels[n].still; if (clips) { s.v.src = channels[n].src; s.v.load(); } words(s); };
+  const picture = (s: Slot) => (clips && s.v.readyState >= 2 && s.v.videoWidth ? s.film : s.still);
   // A reel stays until just before its clip would start again
   const stay = () => (a.v.duration > 0 ? Math.min(Math.max(a.v.duration * 1000 - 120, 3000), 7000) : 5000);
   load(a, 0); load(b, 1 % N);
@@ -188,9 +188,10 @@ export async function makePhone(rest: () => Promise<void>) {
     if (moving) return;
     const n = to ?? (at + step + N) % N;
     if (n === at) return;
-    load(b, n); if (b.v.currentTime > 0.05) b.v.currentTime = 0; b.v.play().catch(() => {});
+    onMove(); load(b, n); if (clips && b.v.currentTime > 0.05) b.v.currentTime = 0; if (clips) b.v.play().catch(() => {});
     u.dir.value = step; moving = true; t0 = performance.now();
   }
+  addEventListener("pointerdown", () => { if (auto && clips && a.v.paused) a.v.play().catch(() => {}); }, { passive: true });
   function draw(now: number) {
     if (!t0) t0 = now;
     const time = new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?[ap]m/i, "");
@@ -198,9 +199,9 @@ export async function makePhone(rest: () => Promise<void>) {
     let e = 0;
     if (moving) {
       const p = Math.min((now - t0) / MOVE, 1); e = 1 - Math.pow(1 - p, 4);
-      if (p === 1) { a.v.pause(); [a, b] = [b, a]; at = a.n; moving = false; e = 0; t0 = now; onChange(at); window.setTimeout(() => { if (!moving) load(b, (at + 1) % N); }, 350); }
-    } else if (auto && now - t0 > stay()) go(1);
-    u.move.value = e; u.bar.value = moving ? 1 : Math.min((now - t0) / stay(), 1);
+      if (p === 1) { a.v.pause(); [a, b] = [b, a]; at = a.n; moving = false; e = 0; t0 = now; part = 0; onChange(at); window.setTimeout(() => { if (!moving) load(b, (at + 1) % N); }, 350); }
+    } else if (auto && !hold && now - t0 > stay()) go(1);
+    u.move.value = e; u.bar.value = moving ? 1 : hold ? part : Math.min((now - t0) / stay(), 1);
     u.va.value = picture(a); u.vb.value = picture(b); u.ta.value = a.text.t; u.tb.value = b.text.t;
   }
   return {
@@ -209,8 +210,15 @@ export async function makePhone(rest: () => Promise<void>) {
     light(env: T.Texture) { for (const m of [glass.material, shine.material]) { m.envMap = env; m.needsUpdate = true; } },
     show(clip: string) { const n = channels.findIndex((c) => c.clip === clip); if (n >= 0 && n !== at) go(1, n); },
     current: () => at,
+    // The full reel comes from YouTube and lies over the screen. If it cannot be reached, our own short clips take over.
+    useClips() { if (clips) return; clips = true; hold = false; t0 = performance.now(); for (const x of [a, b]) { const n = x.n; x.n = -1; load(x, n); } if (auto) a.v.play().catch(() => {}); },
+    set part(v: number) { part = v; },
+    set onMove(f: () => void) { onMove = f; },
+    sheets: () => [a.text.x.canvas, top.x.canvas] as const,
+    // The four corners of the reel on the screen, clockwise from top left
+    corners: [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([x, y]) => new T.Vector3((x * sw) / 2, sh / 2 - y * sh * (VH / CH), zf + 0.004)),
     set onChange(f: (n: number) => void) { onChange = f; },
-    run(on: boolean) { auto = on; t0 = performance.now(); if (on) a.v.play().catch(() => {}); else { a.v.pause(); b.v.pause(); } },
+    run(on: boolean) { auto = on; t0 = performance.now(); if (on && clips) a.v.play().catch(() => {}); else { a.v.pause(); b.v.pause(); } },
     dispose() { for (const s of [a, b]) { s.v.pause(); s.v.removeAttribute("src"); s.v.load(); s.film.dispose(); s.still.dispose(); s.text.t.dispose(); } },
   };
 }
