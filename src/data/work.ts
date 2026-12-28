@@ -75,8 +75,8 @@ export const isHidden = (id: string) => !SHOW_REELS_WITH_CHILDREN && !!knownVide
 // Our own small pictures for videos we know (never a child's face); YouTube's picture for new ones.
 export const videoImage = (id: string) => (knownVideo(id) ? `/images/reels/${id}.webp` : `https://i.ytimg.com/vi/${id}/oardefault.jpg`);
 
-// Short silent previews in public/clips. This one has none.
-const noClip = ["OmSKEzFk1rI"];
+// Short silent previews in public/clips. These have none.
+const noClip = ["OmSKEzFk1rI", "AQc2poamT2M", "s3gJzYhFJhk"];
 export const videoClip = (id: string) => (knownVideo(id) && !noClip.includes(id) ? `/clips/${id}.mp4` : undefined);
 
 // "I run ..." in the hero: what the visitor picks, and the clip the projector jumps to.
