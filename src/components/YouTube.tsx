@@ -8,9 +8,16 @@ interface P { id: string; play: boolean; title: string; onPlaying?: (yes: boolea
 export default function YouTube({ id, play, title, onPlaying, onEnd, onTime, onBlocked }: P) {
   const box = useRef<HTMLSpanElement>(null);
   const loud = useSound();
-  const s = useRef({ id: "", frame: null as HTMLIFrameElement | null, ready: false, state: -1, length: 0, loudAt: 0, shown: false });
+  const s = useRef({ id: "", frame: null as HTMLIFrameElement | null, ready: false, state: -1, length: 0, check: 0, shown: false });
   const now = useRef({ play, loud, onPlaying, onEnd, onTime, onBlocked }); now.current = { play, loud, onPlaying, onEnd, onTime, onBlocked };
   const say = (func: string, args: unknown[] = []) => s.current.frame?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "https://www.youtube-nocookie.com");
+
+  // Some phones refuse sound that a page turns on, and stop the video. Look again after a moment:
+  // if the reel is still standing there, carry on silently and say so.
+  const listen = (wait: number) => {
+    const m = s.current; clearTimeout(m.check);
+    m.check = window.setTimeout(() => { if (now.current.loud && now.current.play && m.frame && !document.hidden && m.state !== 1 && m.state !== 3) { say("mute"); say("playVideo"); now.current.onBlocked?.(); } }, wait);
+  };
 
   useEffect(() => {
     const m = s.current, f = document.createElement("iframe");
@@ -22,7 +29,7 @@ export default function YouTube({ id, play, title, onPlaying, onEnd, onTime, onB
     const hear = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || typeof e.data !== "string") return;
       let d: { event?: string; info?: { playerState?: number; currentTime?: number; duration?: number } | null }; try { d = JSON.parse(e.data); } catch { return; }
-      if (!m.ready) { m.ready = true; clearInterval(hello); if (now.current.loud) say("unMute"); if (!now.current.play) say("pauseVideo"); }
+      if (!m.ready) { m.ready = true; clearInterval(hello); if (now.current.loud) { say("unMute"); listen(4000); } if (!now.current.play) say("pauseVideo"); }
       const i = d.info; if (!i || typeof i !== "object") return;
       if (i.duration) m.length = i.duration;
       if (typeof i.currentTime === "number" && m.length) now.current.onTime?.(i.currentTime / m.length);
@@ -31,12 +38,10 @@ export default function YouTube({ id, play, title, onPlaying, onEnd, onTime, onB
       if (typeof i.playerState === "number" && i.playerState !== m.state) {
         m.state = i.playerState;
         if (m.state === 0) now.current.onEnd?.();
-        // Some phones stop the video when a page turns its sound on. Carry on silently and say so.
-        if (m.state === 2 && now.current.play && performance.now() - m.loudAt < 1500) { m.loudAt = 0; say("mute"); say("playVideo"); now.current.onBlocked?.(); }
       }
     };
     addEventListener("message", hear);
-    return () => { clearInterval(hello); removeEventListener("message", hear); f.remove(); m.frame = null; m.ready = false; m.state = -1; m.shown = false; };
+    return () => { clearInterval(hello); clearTimeout(m.check); removeEventListener("message", hear); f.remove(); m.frame = null; m.ready = false; m.state = -1; m.shown = false; };
   }, []);
 
   useEffect(() => {
@@ -44,10 +49,10 @@ export default function YouTube({ id, play, title, onPlaying, onEnd, onTime, onB
     if (id === m.id || !m.frame) return;
     m.id = id; m.length = 0; m.state = -1; m.shown = false; m.frame.title = title;
     onPlaying?.(false);
-    if (m.ready) say("loadVideoById", [id]);
+    if (m.ready) { say("loadVideoById", [id]); if (now.current.loud) listen(5000); }
     else m.frame.src = m.frame.src.replace(/embed\/[\w-]+/, `embed/${id}`);
   }, [id]);
   useEffect(() => { if (s.current.ready) say(play ? "playVideo" : "pauseVideo"); }, [play]);
-  useEffect(() => { if (!s.current.ready) return; if (loud) { s.current.loudAt = performance.now(); say("unMute"); say("setVolume", [100]); } else say("mute"); }, [loud]);
+  useEffect(() => { if (!s.current.ready) return; if (loud) { say("unMute"); say("setVolume", [100]); listen(2500); } else say("mute"); }, [loud]);
   return <span className="yt" ref={box} />;
 }

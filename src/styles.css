@@ -280,7 +280,7 @@ footer{padding:clamp(56px,6.5vw,104px) 0 30px;background:var(--ink);color:#f3f2e
   .hero{height:205svh}.head{top:12px}.head p{display:block;max-width:23em;margin-top:12px;font-size:1rem;line-height:1.35}
   h1{display:block;font-size:min(13.2vw,5.2rem)}h1 span{display:block}
   .hero-say{left:18px;right:18px;bottom:18px;width:auto}.hero-say p{display:none}.hero-say .act{justify-content:space-between}
-  .hero-now{left:18px;right:18px;bottom:80px;display:block}.hero-now [role=status],.nx{display:none}.hero-btns{justify-content:space-between}.hero-btns button{padding:6px 0;font-size:1rem}
+  .hero-now{left:18px;right:18px;bottom:80px;display:block}.hero-now [role=status]{display:none}.hero-now{display:block!important;left:18px!important;right:18px!important}.hero-btns{width:100%;align-items:center;justify-content:flex-end;gap:20px;min-height:44px}.hero-btns .nx{margin-right:auto;min-height:44px;padding:8px 18px!important;border-radius:var(--r);background:var(--ink);color:#fff;text-decoration:none}.hero-btns .nx:hover{color:#fff}.hero-btns .nx:active{transform:scale(.96)}.hero-btns button{padding:6px 0;font-size:1rem}
   .pitch{left:18px;right:18px;width:auto;top:auto;bottom:34px;align-content:end}.pitch .big{font-size:min(9vw,3.6rem);line-height:1.04}
   .lights{display:flex;flex-direction:column-reverse;align-items:stretch;min-height:0;padding:76px 0 0}.say{width:auto}
   .cinema{position:relative;inset:auto;margin-top:34px;height:calc(142vw + 130px);--fh:112cqw;--fr:6cqw;--ft:3cqw;--mw:41cqw;--ml:1cqw;--mb:112px}
